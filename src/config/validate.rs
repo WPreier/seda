@@ -110,6 +110,37 @@ pub fn validate_config(cfg: &SedaConfig, source: &str) -> Result<(), ValidationE
     validate_proxy(source, &cfg.proxy)?;
     validate_embedded_docs(source, &cfg.embedded_docs)?;
 
+    if cfg.metrics.enabled {
+        let listen_value = cfg.metrics.listen.as_deref().ok_or_else(|| {
+            error(
+                source,
+                "[metrics]",
+                "metrics.listen is required when metrics are enabled",
+            )
+        })?;
+        let listen = listen_value.parse::<SocketAddr>().map_err(|_| {
+            error(
+                source,
+                listen_value,
+                format!("invalid metrics.listen `{listen_value}`"),
+            )
+        })?;
+        if !listen.ip().is_loopback() {
+            return Err(error(
+                source,
+                listen_value,
+                "metrics.listen must use a loopback address",
+            ));
+        }
+        if listens.contains(&listen) {
+            return Err(error(
+                source,
+                listen_value,
+                format!("metrics.listen duplicates site listen address `{listen}`"),
+            ));
+        }
+    }
+
     if cfg.limits.max_connections == 0
         || cfg.limits.max_header_bytes == 0
         || cfg.limits.max_headers == 0
@@ -344,5 +375,22 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.to_string().contains("duplicate listen"));
+    }
+
+    #[test]
+    fn metrics_require_a_distinct_loopback_listener() {
+        let missing = parse_toml(
+            "schema_version = 2\n[metrics]\nenabled = true\n\
+             [sites.site1]\nlisten = \"127.0.0.1:9080\"\n",
+        )
+        .unwrap_err();
+        assert!(missing.to_string().contains("metrics.listen is required"));
+
+        let public = parse_toml(
+            "schema_version = 2\n[metrics]\nenabled = true\nlisten = \"10.0.0.1:9090\"\n\
+             [sites.site1]\nlisten = \"127.0.0.1:9080\"\n",
+        )
+        .unwrap_err();
+        assert!(public.to_string().contains("must use a loopback address"));
     }
 }

@@ -22,6 +22,8 @@ pub struct SedaConfig {
     pub limits: LimitsConfig,
     #[serde(default)]
     pub logging: LoggingConfig,
+    #[serde(default)]
+    pub metrics: MetricsConfig,
 }
 
 /// Process-wide state paths and privilege settings.
@@ -253,4 +255,15 @@ impl Default for LoggingConfig {
             level: default_log_level(),
         }
     }
+}
+
+/// Startup-only Prometheus endpoint configuration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct MetricsConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    /// Dedicated loopback listener. Required when metrics are enabled.
+    #[serde(default)]
+    pub listen: Option<String>,
 }

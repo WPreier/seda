@@ -18,6 +18,11 @@ enabled = true
 sedat_path = "/sedat"
 seda_path = "/seda"
 
+[metrics]
+enabled = false
+# Required when enabled; metrics are never served on a site listener.
+# listen = "127.0.0.1:9090"
+
 # Each named site owns one listener and its in-memory content.
 [sites.site1]
 listen = "127.0.0.1:9080"

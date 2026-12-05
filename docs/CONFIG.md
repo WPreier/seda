@@ -26,6 +26,10 @@ enabled = true
 sedat_path = "/sedat"
 seda_path = "/seda"
 
+[metrics]
+enabled = false
+# listen = "127.0.0.1:9090" # erforderlich, wenn enabled = true
+
 [sites.site1]
 listen = "127.0.0.1:8001"
 [[sites.site1.roots]]
@@ -66,6 +70,20 @@ null sein. Leere Site-Maps, doppelte Listen-Adressen, unbekannte Felder,
 ungültige Pfade, leere Peer-Allowlist, öffentliche/Wildcard-Binds und
 `require_proxy = true` zusammen mit `protocol = "off"` werden abgelehnt.
 
+Prometheus-Metriken werden standardmäßig nicht gestartet. Bei
+`metrics.enabled = true` ist ein eigener Loopback-Listener erforderlich:
+
+```toml
+[metrics]
+enabled = true
+listen = "127.0.0.1:9090"
+```
+
+Nur dieser Listener stellt `/metrics` bereit; Site-Listener und damit
+öffentliche Nginx-Pfade liefern keine Metriken. Exportiert werden Requests und
+Antwort-Bytes sowie 404-, Gesamt- und aktive Verbindungen, jeweils nur mit dem
+groben Label `site` (und bei Requests `status`), niemals pro URL.
+
 Schema 1 bleibt lesbar: `server.listen` wird in-memory zu
 `sites.site1.listen`, alte `[[sites]]` werden zu `sites.site1.roots`.
 Globale Trust-, Proxy-, Embedded-Docs- und Limit-Werte bleiben erhalten. Die
@@ -77,3 +95,5 @@ vor dem Commit vollständig geprüft; bei Fehler bleiben Runtime-Config,
 In-Memory-Content und aktive Kopie unverändert. Content und Policies können
 reloadet werden. Eine Änderung von Site-Namen oder Listen-Adressen erfordert
 einen Neustart, damit weiterhin alle Listener gemeinsam oder gar nicht binden.
+Auch Änderungen an `[metrics]` erfordern einen Neustart; Seda lädt oder
+entlädt den Metrics-Listener nicht dynamisch.

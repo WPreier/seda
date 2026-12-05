@@ -12,11 +12,22 @@ use tracing::{debug, info, warn};
 use crate::admin::RuntimeState;
 use crate::config::{ip_in_allowlist, SedaConfig};
 use crate::content::{Content, ContentStore};
+use crate::metrics::Metrics;
 
 use super::{probe, ProxyMode};
 
 /// Serve static content until the listener fails.
 pub fn serve(listener: TcpListener, site_name: String, runtime: RuntimeState) -> io::Result<()> {
+    serve_with_metrics(listener, site_name, runtime, None)
+}
+
+/// Serve static content and optionally record coarse per-site metrics.
+pub fn serve_with_metrics(
+    listener: TcpListener,
+    site_name: String,
+    runtime: RuntimeState,
+    metrics: Option<Metrics>,
+) -> io::Result<()> {
     info!(site = %site_name, listen = %listener.local_addr()?, "Seda listening");
 
     for accepted in listener.incoming() {
@@ -29,10 +40,14 @@ pub fn serve(listener: TcpListener, site_name: String, runtime: RuntimeState) ->
                 let Some(permit) = ConnectionPermit::try_acquire(
                     &runtime.active_connections,
                     config.limits.max_connections,
+                    &site_name,
+                    metrics.clone(),
                 ) else {
                     warn!("rejected connection because max_connections was reached");
-                    let _ = send_response(
+                    let _ = send_tracked_response(
                         &mut stream,
+                        metrics.as_ref(),
+                        &site_name,
                         503,
                         "Service Unavailable",
                         "text/plain; charset=utf-8",
@@ -43,9 +58,12 @@ pub fn serve(listener: TcpListener, site_name: String, runtime: RuntimeState) ->
                     continue;
                 };
                 let site_name = site_name.clone();
+                let metrics = metrics.clone();
                 thread::spawn(move || {
                     let _permit = permit;
-                    if let Err(error) = handle(stream, &config, &site_name, &content) {
+                    if let Err(error) =
+                        handle(stream, &config, &site_name, &content, metrics.as_ref())
+                    {
                         debug!(%error, "connection closed with an error");
                     }
                 });
@@ -61,10 +79,17 @@ pub fn serve(listener: TcpListener, site_name: String, runtime: RuntimeState) ->
 
 struct ConnectionPermit {
     active: Arc<AtomicUsize>,
+    site: String,
+    metrics: Option<Metrics>,
 }
 
 impl ConnectionPermit {
-    fn try_acquire(active: &Arc<AtomicUsize>, maximum: usize) -> Option<Self> {
+    fn try_acquire(
+        active: &Arc<AtomicUsize>,
+        maximum: usize,
+        site: &str,
+        metrics: Option<Metrics>,
+    ) -> Option<Self> {
         let mut current = active.load(Ordering::Acquire);
         loop {
             if current >= maximum {
@@ -80,8 +105,13 @@ impl ConnectionPermit {
                 Err(observed) => current = observed,
             }
         }
+        if let Some(metrics) = &metrics {
+            metrics.connection_opened(site);
+        }
         Some(Self {
             active: Arc::clone(active),
+            site: site.to_owned(),
+            metrics,
         })
     }
 }
@@ -89,6 +119,9 @@ impl ConnectionPermit {
 impl Drop for ConnectionPermit {
     fn drop(&mut self) {
         self.active.fetch_sub(1, Ordering::AcqRel);
+        if let Some(metrics) = &self.metrics {
+            metrics.connection_closed(&self.site);
+        }
     }
 }
 
@@ -97,6 +130,7 @@ fn handle(
     config: &SedaConfig,
     site_name: &str,
     content_store: &ContentStore,
+    metrics: Option<&Metrics>,
 ) -> io::Result<()> {
     let site = config.sites.get(site_name).ok_or_else(|| {
         io::Error::new(io::ErrorKind::NotFound, "listener site missing from config")
@@ -116,7 +150,14 @@ fn handle(
     let trust = site.effective_trust(&config.trust);
     if !ip_in_allowlist(peer.ip(), &trust.allowed_peers) {
         warn!(%peer, "rejected peer outside trust allowlist");
-        send_plain_response(&mut stream, 403, "Forbidden", b"forbidden")?;
+        send_tracked_plain_response(
+            &mut stream,
+            metrics,
+            site_name,
+            403,
+            "Forbidden",
+            b"forbidden",
+        )?;
         return Ok(());
     }
 
@@ -126,7 +167,14 @@ fn handle(
         Ok(parsed) => parsed,
         Err(error) => {
             warn!(%peer, %error, "rejected connection preamble");
-            send_plain_response(&mut stream, 403, "Forbidden", b"forbidden")?;
+            send_tracked_plain_response(
+                &mut stream,
+                metrics,
+                site_name,
+                403,
+                "Forbidden",
+                b"forbidden",
+            )?;
             return Ok(());
         }
     };
@@ -134,8 +182,10 @@ fn handle(
     let request = match read_http_head(&mut stream, parsed.prefix, config.limits.max_header_bytes) {
         Ok(request) => request,
         Err(HeaderReadError::TooLarge) => {
-            send_plain_response(
+            send_tracked_plain_response(
                 &mut stream,
+                metrics,
+                site_name,
                 431,
                 "Request Header Fields Too Large",
                 b"request headers too large",
@@ -143,7 +193,14 @@ fn handle(
             return Ok(());
         }
         Err(HeaderReadError::Incomplete) => {
-            send_plain_response(&mut stream, 400, "Bad Request", b"bad request")?;
+            send_tracked_plain_response(
+                &mut stream,
+                metrics,
+                site_name,
+                400,
+                "Bad Request",
+                b"bad request",
+            )?;
             return Ok(());
         }
         Err(HeaderReadError::Io(error))
@@ -152,7 +209,14 @@ fn handle(
                 io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
             ) =>
         {
-            send_plain_response(&mut stream, 408, "Request Timeout", b"request timeout")?;
+            send_tracked_plain_response(
+                &mut stream,
+                metrics,
+                site_name,
+                408,
+                "Request Timeout",
+                b"request timeout",
+            )?;
             return Ok(());
         }
         Err(HeaderReadError::Io(error)) => return Err(error),
@@ -160,8 +224,10 @@ fn handle(
     let request = match parse_request(&request, config.limits.max_headers) {
         Ok(request) => request,
         Err(ParseRequestError::TooManyHeaders) => {
-            send_plain_response(
+            send_tracked_plain_response(
                 &mut stream,
+                metrics,
+                site_name,
                 431,
                 "Request Header Fields Too Large",
                 b"too many headers",
@@ -169,8 +235,10 @@ fn handle(
             return Ok(());
         }
         Err(ParseRequestError::UnsupportedVersion) => {
-            send_plain_response(
+            send_tracked_plain_response(
                 &mut stream,
+                metrics,
+                site_name,
                 505,
                 "HTTP Version Not Supported",
                 b"HTTP/1.1 required",
@@ -178,7 +246,14 @@ fn handle(
             return Ok(());
         }
         Err(ParseRequestError::Malformed) => {
-            send_plain_response(&mut stream, 400, "Bad Request", b"bad request")?;
+            send_tracked_plain_response(
+                &mut stream,
+                metrics,
+                site_name,
+                400,
+                "Bad Request",
+                b"bad request",
+            )?;
             return Ok(());
         }
     };
@@ -193,8 +268,10 @@ fn handle(
         "accepted request"
     );
     if request.method != "GET" && request.method != "HEAD" {
-        return send_response(
+        return send_tracked_response(
             &mut stream,
+            metrics,
+            site_name,
             405,
             "Method Not Allowed",
             "text/plain; charset=utf-8",
@@ -205,11 +282,21 @@ fn handle(
     }
 
     match content_store.lookup(request.path) {
-        Some(content) => send_content(&mut stream, 200, "OK", &content, request.method == "HEAD"),
+        Some(content) => send_tracked_content(
+            &mut stream,
+            metrics,
+            site_name,
+            200,
+            "OK",
+            &content,
+            request.method == "HEAD",
+        ),
         None => {
             let not_found = content_store.not_found();
-            send_content(
+            send_tracked_content(
                 &mut stream,
+                metrics,
+                site_name,
                 404,
                 "Not Found",
                 &not_found,
@@ -217,6 +304,49 @@ fn handle(
             )
         }
     }
+}
+
+fn send_tracked_content(
+    stream: &mut TcpStream,
+    metrics: Option<&Metrics>,
+    site: &str,
+    status: u16,
+    reason: &str,
+    content: &Content,
+    head_only: bool,
+) -> io::Result<()> {
+    send_tracked_response(
+        stream,
+        metrics,
+        site,
+        status,
+        reason,
+        content.mime(),
+        content.bytes(),
+        head_only,
+        &[],
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn send_tracked_response(
+    stream: &mut TcpStream,
+    metrics: Option<&Metrics>,
+    site: &str,
+    status: u16,
+    reason: &str,
+    mime: &str,
+    body: &[u8],
+    head_only: bool,
+    extra_headers: &[(&str, &str)],
+) -> io::Result<()> {
+    let result = send_response(stream, status, reason, mime, body, head_only, extra_headers);
+    if result.is_ok() {
+        if let Some(metrics) = metrics {
+            metrics.response(site, status, if head_only { 0 } else { body.len() });
+        }
+    }
+    result
 }
 
 #[derive(Debug)]
@@ -323,32 +453,18 @@ fn is_forwarded_header(name: &str) -> bool {
             .is_some_and(|prefix| prefix.eq_ignore_ascii_case("x-forwarded-"))
 }
 
-fn send_content(
+fn send_tracked_plain_response(
     stream: &mut TcpStream,
-    status: u16,
-    reason: &str,
-    content: &Content,
-    head_only: bool,
-) -> io::Result<()> {
-    send_response(
-        stream,
-        status,
-        reason,
-        content.mime(),
-        content.bytes(),
-        head_only,
-        &[],
-    )
-}
-
-fn send_plain_response(
-    stream: &mut TcpStream,
+    metrics: Option<&Metrics>,
+    site: &str,
     status: u16,
     reason: &str,
     body: &[u8],
 ) -> io::Result<()> {
-    send_response(
+    send_tracked_response(
         stream,
+        metrics,
+        site,
         status,
         reason,
         "text/plain; charset=utf-8",
@@ -436,7 +552,7 @@ mod tests {
             scope.spawn(|| {
                 for _ in 0..3 {
                     let (stream, _) = listener.accept().unwrap();
-                    handle(stream, &config, "site1", &store).unwrap();
+                    handle(stream, &config, "site1", &store, None).unwrap();
                 }
             });
 

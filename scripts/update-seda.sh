@@ -11,10 +11,8 @@ sudo install -o root -g root -m 0755 target/release/seda /usr/local/bin/seda
 
 unit_source=deploy/seda.service
 unit_target=/etc/systemd/system/seda.service
-if ! sudo cmp -s "$unit_source" "$unit_target"; then
-  sudo install -o root -g root -m 0644 "$unit_source" "$unit_target"
-  sudo systemctl daemon-reload
-fi
+sudo install -o root -g root -m 0644 "$unit_source" "$unit_target"
+sudo systemctl daemon-reload
 
 sudo systemctl restart seda
 /usr/local/bin/seda --version

@@ -15,6 +15,8 @@ use tempfile::tempdir;
 fn default_contract_uses_sedat_upstream_port_and_demo_routes() {
     let config = config::parse_toml(seda::DEFAULT_CONFIG_TOML).unwrap();
     assert_eq!(config.sites["site1"].listen, "127.0.0.1:9080");
+    assert!(!config.metrics.enabled);
+    assert!(config.metrics.listen.is_none());
     let store = ContentStore::load_for_site(&config, &config.sites["site1"]).unwrap();
     assert!(store.lookup("/seda").is_some());
     assert!(store.lookup("/sedat").is_some());

@@ -4,6 +4,7 @@ pub mod admin;
 pub mod config;
 pub mod content;
 pub mod hardening;
+pub mod metrics;
 pub mod proxy;
 
 /// Crate version reported by the command-line interface.

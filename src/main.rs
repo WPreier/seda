@@ -13,6 +13,7 @@ use seda::admin::{AdminServer, ReloadController, RuntimeState};
 use seda::config::{self, is_safe_bind_address, SedaConfig};
 use seda::content::ContentStore;
 use seda::hardening::{self, bind_listener};
+use seda::metrics::Metrics;
 use seda::proxy;
 use seda::VERSION;
 
@@ -113,6 +114,21 @@ fn run(config: SedaConfig, user_config: PathBuf) -> anyhow::Result<()> {
         content.insert(name.clone(), Arc::new(store));
         listeners.push((name.clone(), address, bind_listener(address)?));
     }
+    let metrics = if config.metrics.enabled {
+        let address: SocketAddr = config
+            .metrics
+            .listen
+            .as_deref()
+            .expect("validated enabled metrics must have a listener")
+            .parse()
+            .context("validated metrics.listen became invalid")?;
+        Some((
+            bind_listener(address).context("failed to bind metrics listener")?,
+            Metrics::new().context("failed to initialize Prometheus metrics")?,
+        ))
+    } else {
+        None
+    };
     let admin = AdminServer::bind(std::path::Path::new(&config.server.admin_socket))
         .context("failed to bind admin socket")?;
     hardening::drop_privileges(&config.server).context("failed to drop privileges")?;
@@ -125,6 +141,15 @@ fn run(config: SedaConfig, user_config: PathBuf) -> anyhow::Result<()> {
     hardening::sd_notify_ready();
     hardening::spawn_watchdog();
 
+    let site_metrics = metrics.as_ref().map(|(_, metrics)| metrics.clone());
+    if let Some((listener, metrics)) = metrics {
+        std::thread::spawn(move || {
+            if let Err(error) = seda::metrics::serve(listener, metrics) {
+                tracing::error!(%error, "metrics listener failed");
+            }
+        });
+    }
+
     info!(
         version = VERSION,
         listeners = listeners.len(),
@@ -135,8 +160,9 @@ fn run(config: SedaConfig, user_config: PathBuf) -> anyhow::Result<()> {
     for (name, address, listener) in listeners {
         let runtime = runtime.clone();
         let sender = sender.clone();
+        let metrics = site_metrics.clone();
         std::thread::spawn(move || {
-            let result = proxy::serve(listener, name.clone(), runtime)
+            let result = proxy::serve_with_metrics(listener, name.clone(), runtime, metrics)
                 .with_context(|| format!("listener `{name}` ({address}) failed"));
             let _ = sender.send(result);
         });

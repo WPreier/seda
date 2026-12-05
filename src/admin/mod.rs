@@ -106,6 +106,9 @@ impl ReloadController {
         if current_listeners != next_listeners {
             return Err("listener names/addresses cannot change on reload; restart Seda".into());
         }
+        if current.metrics != candidate.config.metrics {
+            return Err("metrics configuration cannot change on reload; restart Seda".into());
+        }
         let mut content = BTreeMap::new();
         for (name, site) in &candidate.config.sites {
             let store =

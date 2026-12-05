@@ -156,6 +156,10 @@ enabled = true
 sedat_path = "/sedat"
 seda_path = "/seda"
 
+[metrics]
+enabled = false
+# listen = "127.0.0.1:9090"
+
 [sites.site1]
 listen = "127.0.0.1:8001"
 [[sites.site1.roots]]
@@ -249,6 +253,24 @@ des Privilegwechsels des laufenden Seda-Prozesses mit vollen Rechten gesendet
 wird. Damit ist der zuvor mögliche Fehler `kill: ... Die Operation ist nicht
 erlaubt` (`EPERM`) behoben.
 
+Wenn das Journal weiterhin
+`ConfigurationDirectory ... mode ... 750 ... ConfigurationDirectoryMode: 755`
+meldet, verwendet systemd noch eine alte installierte Unit. `kill: Operation
+not permitted (EPERM)` bedeutet entsprechend, dass beim installierten
+`ExecReload` der Präfix `+` fehlt (oder ebenfalls noch die alte Unit aktiv
+ist). Die Unit nach jedem Update ausdrücklich aktualisieren:
+
+```bash
+cd /usr/local/src/seda
+sudo install -o root -g root -m 0644 deploy/seda.service /etc/systemd/system/seda.service
+sudo systemctl daemon-reload
+sudo systemctl cat seda
+sudo systemctl restart seda
+```
+
+Die Ausgabe muss `ConfigurationDirectoryMode=0750` und
+`ExecReload=+/bin/kill -s HUP $MAINPID` zeigen.
+
 ### Mehrere Ports
 
 Für mehrere Inhaltsangebote ist ein einzelner Seda-Prozess mit weiteren
@@ -281,6 +303,22 @@ printf 'reload\n' | sudo socat - UNIX-CONNECT:/run/seda/admin.sock
 Der lokale Admin-Socket versteht `status`, `reload`, `help` und `quit`. Wegen
 Modus `0600` wird er standardmäßig als root angesprochen, zum Beispiel mit
 `sudo socat - UNIX-CONNECT:/run/seda/admin.sock`.
+
+### Prometheus
+
+Prometheus ist standardmäßig deaktiviert. Für einen ausschließlich lokalen,
+separaten Scrape-Port:
+
+```toml
+[metrics]
+enabled = true
+listen = "127.0.0.1:9090"
+```
+
+Danach Seda neu starten und mit
+`curl --fail http://127.0.0.1:9090/metrics` prüfen. Der Metrics-Listener wird
+nicht per Reload ein- oder ausgeschaltet und sollte nicht über die
+öffentlichen Site-Pfade in Nginx veröffentlicht werden.
 
 ## 6. Netzwerk, Trust und Firewall
 
@@ -334,11 +372,12 @@ dann über SeDat testen oder einen korrekten PROXY-v2-Testclient verwenden.
 
 ## 8. Upgrade und Rollback
 
-Version 0.2.3 verwendet Konfigurationsschema 2 und Multi-Port-Betrieb.
+Version 0.2.4 verwendet Konfigurationsschema 2, Multi-Port-Betrieb und einen
+optional aktivierbaren lokalen Prometheus-Listener.
 Schema-1-Dateien bleiben kompatibel und werden nur in-memory als `site1`
 migriert; die Benutzerdatei wird nicht umgeschrieben.
 
-Beim Upgrade auf 0.2.3 die aktualisierte systemd-Unit nach dem `git pull`
+Beim Upgrade auf 0.2.4 die aktualisierte systemd-Unit nach dem `git pull`
 installieren und `sudo systemctl daemon-reload` ausführen. Sie erwartet für
 `/etc/seda` den Modus `0750` und führt `ExecReload` mit den zum Signalisieren
 des privilegiert gestarteten Prozesses nötigen Rechten aus.
@@ -363,10 +402,8 @@ sudo install -o root -g root -m 0755 target/release/seda /usr/local/bin/seda
 
 unit_source=deploy/seda.service
 unit_target=/etc/systemd/system/seda.service
-if ! sudo cmp -s "$unit_source" "$unit_target"; then
-  sudo install -o root -g root -m 0644 "$unit_source" "$unit_target"
-  sudo systemctl daemon-reload
-fi
+sudo install -o root -g root -m 0644 "$unit_source" "$unit_target"
+sudo systemctl daemon-reload
 
 sudo systemctl restart seda
 /usr/local/bin/seda --version
