@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! Build-time embedded documentation and reloadable in-memory site trees.
 
 use std::collections::{HashMap, HashSet};

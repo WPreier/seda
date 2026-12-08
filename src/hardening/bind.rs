@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 use std::fmt;
 use std::io;
 use std::net::{SocketAddr, TcpListener};

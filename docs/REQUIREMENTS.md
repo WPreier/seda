@@ -1,5 +1,7 @@
 # Seda – Requirements
 
+Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) lizenziert.
+
 - Hybrid-Content: Build-time eingebettete Markdown-Dokumentation plus optionale
   `[[sites.<name>.roots]]`, die pro Listener vor der Aktivierung vollständig
   in den RAM geladen werden.

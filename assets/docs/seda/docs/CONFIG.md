@@ -1,5 +1,7 @@
 # Seda – Config & Lifecycle
 
+Seda und diese Dokumentation sind unter der [Apache License 2.0](https://github.com/WPreier/seda/blob/main/LICENSE) lizenziert.
+
 `seda -f PATH` wählt die User-Config. `--resetconfig` schreibt den Default,
 `--validate` aktiviert eine gültige Config ohne Serverstart. Die aktive Kopie
 liegt als `state_dir/.seda.active.toml`.

@@ -1,5 +1,7 @@
 # Verbindung zwischen Seda und SeDat
 
+Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) lizenziert.
+
 SeDat übernimmt TLS, Routing und Edge-Schutz; Seda liefert statische Inhalte
 aus dem RAM. Sedas `site1` erwartet den Upstream standardmäßig auf
 `127.0.0.1:9080`; weitere SeDat-Upstreams können auf zusätzliche Site-Listener

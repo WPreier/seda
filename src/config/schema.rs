@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! Serde schema for Seda TOML configuration.
 
 use std::collections::BTreeMap;

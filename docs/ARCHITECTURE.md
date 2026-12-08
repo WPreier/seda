@@ -1,5 +1,7 @@
 # Seda – Architecture
 
+Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) lizenziert.
+
 Seda ist ein synchrones, begrenztes HTTP/1.1-Backend für SeDat:
 
 1. Alle benannten Site-Listener binden nur Loopback-, private oder

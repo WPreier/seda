@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! Local administration and the shared fail-closed reload path.
 
 use std::collections::BTreeMap;

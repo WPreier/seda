@@ -1,5 +1,7 @@
 # Seda – Config & Lifecycle
 
+Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) lizenziert.
+
 Die CLI lädt standardmäßig `seda.toml`; `-f/--config PATH` wählt eine andere
 Datei. `--resetconfig` schreibt den eingebetteten Default, `--validate`
 validiert und aktiviert ihn ohne Serverstart. Die validierte Quelle wird als

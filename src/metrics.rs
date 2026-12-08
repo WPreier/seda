@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! Coarse, per-site Prometheus metrics and the dedicated scrape endpoint.
 
 use std::io::{self, Read, Write};

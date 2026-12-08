@@ -1,5 +1,7 @@
 # Seda – Security & Operations
 
+Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) lizenziert.
+
 ## Netzwerk und Trust
 
 - Default-Bind ist `127.0.0.1:9080`. Global routbare und Wildcard-Adressen

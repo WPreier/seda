@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! Semantic validation for Seda configuration.
 
 use std::collections::HashSet;

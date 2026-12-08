@@ -1,5 +1,7 @@
 # SeDat E2E drop-in
 
+Dieses Beispiel ist Teil von Seda und unter der [Apache License 2.0](../LICENSE) lizenziert.
+
 Seda can replace the `mock-seda` backend used by SeDat's
 `examples/e2e_seda`. Start Seda on the upstream address expected by that
 example:

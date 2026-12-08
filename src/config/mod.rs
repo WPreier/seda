@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! TOML configuration lifecycle: parse, validate, activate, and reload.
 
 mod schema;

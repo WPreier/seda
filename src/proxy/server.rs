@@ -1,3 +1,6 @@
+// Copyright 2026 The Seda Authors
+// SPDX-License-Identifier: Apache-2.0
+
 //! Bounded HTTP/1.1 static content server.
 
 use std::io::{self, Read, Write};

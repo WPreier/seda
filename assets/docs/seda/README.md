@@ -1,5 +1,7 @@
 # Seda
 
+Seda und diese Dokumentation sind unter der [Apache License 2.0](https://github.com/WPreier/seda/blob/main/LICENSE) lizenziert.
+
 **Seda** ist ein statisches In-Memory-HTTP-Backend für SeDat.
 
 Companion-Projekt: **[SeDat](https://github.com/WPreier/sedat)** (der Reverse-Proxy).
