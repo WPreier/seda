@@ -4,7 +4,7 @@
 
 Companion-Projekt: **[SeDat](https://github.com/WPreier/sedat)** (der Reverse-Proxy).
 
-Die aktuelle Version ist **0.2.5** mit Konfigurationsschema **2**. Sie steht in
+Die aktuelle Version ist **0.2.6** mit Konfigurationsschema **2**. Sie steht in
 `Cargo.toml` und folgt [Semantic Versioning](https://semver.org/)
 (`MAJOR.MINOR.PATCH`): Neue Funktionen oder Schema-Erweiterungen erhöhen
 `MINOR`; reine Dokumentationskorrekturen in einem späteren Release erhöhen
@@ -66,6 +66,17 @@ MSVC/Windows-SDK-Bibliotheken nicht findet:
 - [Config](docs/CONFIG.md)
 - [Security & Operations](docs/SECURITY_OPS.md)
 - [Connection to SeDat](docs/CONNECTION.md)
+- [Hersteller und Projektangaben](docs/ABOUT.md)
+
+## Impressum / Hersteller
+
+**Hersteller und Autor:** Wolfgang Preier<br>
+Sportplatzgasse 3, 7441 Pilgersdorf<br>
+Web: <https://www.ppc.at><br>
+E-Mail: <preier@ppc.at><br>
+Telefon: [+43 664 8585826](tel:+436648585826)
+
+**Co-Autor:** Auto (Cursor)
 
 ## Lizenz
 

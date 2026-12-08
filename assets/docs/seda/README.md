@@ -34,3 +34,14 @@ Config; Unix unterstützt fail-closed Reload über Admin-Socket und SIGHUP.
 - [Config](docs/CONFIG.md)
 - [Security & Operations](docs/SECURITY_OPS.md)
 - [Connection to SeDat](docs/CONNECTION.md)
+- [Hersteller und Projektangaben](docs/ABOUT.md)
+
+## Impressum / Hersteller
+
+**Hersteller und Autor:** Wolfgang Preier<br>
+Sportplatzgasse 3, 7441 Pilgersdorf<br>
+Web: <https://www.ppc.at><br>
+E-Mail: <preier@ppc.at><br>
+Telefon: [+43 664 8585826](tel:+436648585826)
+
+**Co-Autor:** Auto (Cursor)

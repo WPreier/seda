@@ -1,4 +1,4 @@
-# Copyright 2026 The Seda Authors
+# Copyright 2026 Wolfgang Preier and the Seda Authors
 # SPDX-License-Identifier: Apache-2.0
 
 # Run Cargo with the MSVC and Windows SDK library paths required by link.exe.

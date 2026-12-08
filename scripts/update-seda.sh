@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 The Seda Authors
+# Copyright 2026 Wolfgang Preier and the Seda Authors
 # SPDX-License-Identifier: Apache-2.0
 
 set -euo pipefail

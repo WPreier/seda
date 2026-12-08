@@ -374,12 +374,12 @@ dann über SeDat testen oder einen korrekten PROXY-v2-Testclient verwenden.
 
 ## 8. Upgrade und Rollback
 
-Version 0.2.5 verwendet Konfigurationsschema 2, Multi-Port-Betrieb und einen
+Version 0.2.6 verwendet Konfigurationsschema 2, Multi-Port-Betrieb und einen
 optional aktivierbaren lokalen Prometheus-Listener.
 Schema-1-Dateien bleiben kompatibel und werden nur in-memory als `site1`
 migriert; die Benutzerdatei wird nicht umgeschrieben.
 
-Beim Upgrade auf 0.2.5 die aktualisierte systemd-Unit nach dem `git pull`
+Beim Upgrade auf 0.2.6 die aktualisierte systemd-Unit nach dem `git pull`
 installieren und `sudo systemctl daemon-reload` ausführen. Sie erwartet für
 `/etc/seda` den Modus `0750` und führt `ExecReload` mit den zum Signalisieren
 des privilegiert gestarteten Prozesses nötigen Rechten aus.
