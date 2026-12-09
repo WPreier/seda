@@ -5,7 +5,8 @@ Companion: **[Seda](https://github.com/WPreier/seda)** delivers static pages fro
 ## Functional
 
 1. **Reverse proxy** with virtual-host and path-prefix routing to one or more upstreams.
-2. **TLS termination** (rustls): TLS 1.2 + 1.3 only.
+2. **TLS termination** (rustls): target TLS 1.3 only with X25519; TLS 1.2 is
+   permitted only as a measured, time-limited compatibility exception.
 3. **ACME DNS-01** certificate issuance and renewal (`instant-acme`); staging default in development.
 4. **Protocols:** HTTP/1.1, HTTP/2; HTTP/3 optional behind feature/config flag.
 5. **PROXY Protocol v2** outbound to Seda (v1 optional); inbound PROXY only with explicit allowlist (default off).
@@ -24,6 +25,9 @@ Companion: **[Seda](https://github.com/WPreier/seda)** delivers static pages fro
 5. SNI ↔ Host consistency checks.
 6. Strict header hygiene / smuggling defenses.
 7. Primary platform: **Linux**; Windows development via **WSL2 / Docker**.
+8. No new RSA/ECDSA deployment: migrate certificates to Ed25519 after
+   CA/WebPKI/client validation; track standardized hybrid X25519+ML-KEM for the
+   post-quantum edge roadmap.
 
 ## Explicit non-goals (MVP)
 

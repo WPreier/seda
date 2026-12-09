@@ -4,7 +4,7 @@
 
 Companion-Projekt: **[SeDat](https://github.com/WPreier/sedat)** (der Reverse-Proxy).
 
-Die aktuelle Version ist **0.2.6** mit Konfigurationsschema **2**. Sie steht in
+Die aktuelle Version ist **0.2.7** mit Konfigurationsschema **2**. Sie steht in
 `Cargo.toml` und folgt [Semantic Versioning](https://semver.org/)
 (`MAJOR.MINOR.PATCH`): Neue Funktionen oder Schema-Erweiterungen erhöhen
 `MINOR`; reine Dokumentationskorrekturen in einem späteren Release erhöhen
@@ -65,6 +65,7 @@ MSVC/Windows-SDK-Bibliotheken nicht findet:
 - [Architecture](docs/ARCHITECTURE.md)
 - [Config](docs/CONFIG.md)
 - [Security & Operations](docs/SECURITY_OPS.md)
+- [Security Policy und reproduzierbarer Bericht](SECURITY.md)
 - [Connection to SeDat](docs/CONNECTION.md)
 - [Hersteller und Projektangaben](docs/ABOUT.md)
 

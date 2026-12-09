@@ -1,0 +1,53 @@
+[graph]
+all-features = true
+targets = [
+    { triple = "x86_64-unknown-linux-gnu" },
+    { triple = "x86_64-pc-windows-msvc" },
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+unmaintained = "workspace"
+unsound = "all"
+ignore = []
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+]
+confidence-threshold = 0.93
+exceptions = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+highlight = "all"
+deny = [
+    { name = "chrono", reason = "Unmaintained for this project's policy; use time or jiff when time handling is actually needed." },
+    { name = "rustls-pemfile", reason = "Use rustls-pki-types PEM APIs if PEM support is ever required." },
+    { name = "openssl", reason = "Seda is HTTP-only and must not add an OpenSSL/TLS implementation." },
+    { name = "openssl-sys", reason = "Seda is HTTP-only and must not add native OpenSSL bindings." },
+    { name = "md5", reason = "MD5 is cryptographically broken." },
+    { name = "md-5", reason = "MD5 is cryptographically broken." },
+    { name = "sha1", reason = "SHA-1 is not acceptable for security use." },
+    { name = "rc4", reason = "RC4 is cryptographically broken." },
+    { name = "des", reason = "DES and 3DES are obsolete." },
+    { name = "rsa", reason = "Do not introduce RSA into Seda; TLS belongs at the SeDat edge." },
+    { name = "ecdsa", reason = "Do not introduce ECDSA into Seda; TLS belongs at the SeDat edge." },
+    { name = "p256", reason = "Do not introduce ECDSA curve implementations into Seda." },
+    { name = "p384", reason = "Do not introduce ECDSA curve implementations into Seda." },
+    { name = "k256", reason = "Do not introduce ECDSA curve implementations into Seda." },
+]
+skip = []
+skip-tree = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

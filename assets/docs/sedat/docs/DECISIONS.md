@@ -7,11 +7,14 @@
 - **Decision:** Use tokio + hyper 1.x + h2; later quinn/h3 behind a feature flag.
 - **Avoid:** Early commitment to Pingora (heavy, rustls experimental, H3 incomplete).
 
-## ADR-002: TLS = rustls, 1.2 + 1.3 only
+## ADR-002: TLS = rustls, target TLS 1.3 only
 
-- **Status:** Accepted
-- **Decision:** rustls with TLS 1.2/1.3 (prefer 1.3). No OpenSSL hard dependency.
-- **Avoid:** TLS 1.0/1.1, SSLv2/3.
+- **Status:** Superseded by the TLS 1.3 migration policy.
+- **Decision:** rustls with TLS 1.3, X25519 key agreement and Ed25519
+  certificates after compatibility validation. TLS 1.2 is a measured,
+  time-limited exception. Track standardized hybrid X25519+ML-KEM support.
+- **Avoid:** new RSA/ECDSA deployment, bespoke crypto, OpenSSL hard
+  dependencies, TLS 1.0/1.1 and SSLv2/3.
 
 ## ADR-003: Certificates via ACME DNS-01 (instant-acme)
 

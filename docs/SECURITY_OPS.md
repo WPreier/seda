@@ -28,3 +28,34 @@ Windows unterstützt derzeit keinen Admin-Socket, SIGHUP oder Privilege-Drop.
 
 Die eingebetteten Demo-Pfade `/sedat` und `/seda` sind standardmäßig aktiv und
 können über `[embedded_docs] enabled = false` deaktiviert werden.
+
+## Kryptografie-Grenze
+
+Seda spricht ausschließlich HTTP im vertrauenswürdigen Backend-Netz und besitzt
+keine TLS-, Zertifikats-, RSA- oder ECDSA-Implementierung. Diese Grenze bleibt
+verbindlich: TLS und Schlüsselmaterial gehören zu SeDat am Edge. Neue
+RSA-/ECDSA-, OpenSSL-, `chrono`- und `rustls-pemfile`-Abhängigkeiten sind in
+`deny.toml` gesperrt.
+
+Für den gemeinsamen Stack gilt als Ziel:
+
+1. SeDat inventarisiert ausgehandelte TLS-Versionen, Gruppen und
+   Zertifikat-Signaturalgorithmen.
+2. TLS 1.3 wird verpflichtend und X25519 zur bevorzugten Schlüsselvereinbarung.
+3. Ed25519-Zertifikate ersetzen RSA/ECDSA nach ACME-, WebPKI- und
+   Client-Kompatibilitätstests.
+4. Ein standardisierter hybrider X25519+ML-KEM-TLS-1.3-Modus folgt erst nach
+   produktiver Unterstützung in rustls und im gesamten Client-/CA-Ökosystem.
+
+Ed25519 (Signatur) und X25519 (Schlüsselvereinbarung) erfüllen unterschiedliche
+Aufgaben. Es wird keine eigene Kryptografie implementiert und kein
+inkompatibler Zertifikatswechsel ohne Canary-/Rollback-Nachweis durchgeführt.
+
+## Wiederholbarer Sicherheitsbericht
+
+[`../SECURITY.md`](../SECURITY.md) beschreibt Installation und Ausführung.
+`scripts/security-report.sh` und `scripts/security-report.ps1` prüfen eigenen
+Code, Tests, den vollständigen Cargo-Graphen, RustSec-Advisories,
+Lizenz-/Quellenregeln und verbotene Crates. Bei installiertem
+`cargo-cyclonedx` entsteht zusätzlich eine CycloneDX-JSON-SBOM. Fehlende
+Sicherheitstools lassen den Bericht bewusst fehlschlagen.

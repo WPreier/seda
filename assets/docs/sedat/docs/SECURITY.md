@@ -5,7 +5,7 @@
 - **Fail-closed:** invalid config / untrusted PROXY / unknown Host → reject.
 - **Least privilege:** bind then drop; no lasting root.
 - **Explicit trust:** PROXY and admin paths require allowlists / socket ACLs.
-- **Memory-safe TLS:** rustls only; TLS 1.2 and 1.3 (prefer 1.3).
+- **Memory-safe TLS:** rustls only; target policy is TLS 1.3.
 
 ## Threat model
 
@@ -27,10 +27,18 @@ Full write-up: **[THREAT_MODEL.md](THREAT_MODEL.md)** (assets, trust boundaries,
 
 Automated negative tests live in `tests/attack_hygiene.rs` (PROXY injection, header bomb, smuggling, Slowloris timeout, absolute-URI). Manual scripts: `examples/hardening/`.
 
-## TLS policy
+## TLS policy and algorithm migration
 
-- Protocols: **TLS 1.2 and 1.3 only** (1.3 preferred).
-- No TLS 1.0/1.1, SSLv2/3.
+- Target protocol: **TLS 1.3 only**. TLS 1.2 is a temporary compatibility
+  exception that must be measured and removed; TLS 1.0/1.1 and SSLv2/3 are
+  forbidden.
+- Prefer X25519 for classical ephemeral key agreement.
+- Inventory certificate algorithms and ACME/client support, then canary
+  Ed25519 certificates and retire RSA/ECDSA without silent fallback.
+- Ed25519 signs; X25519 performs key agreement. They are not substitutes.
+- Track a standardized hybrid X25519+ML-KEM TLS 1.3 group and enable it only
+  after stable rustls, CA/WebPKI, browser and operations support.
+- No bespoke cryptography and no OpenSSL hard dependency.
 - Certificates: ACME **DNS-01** (staging default in dev; production explicit). Local CA: **Pebble** via Compose profile `acme`.
 - OCSP stapling: **not** a hard operational dependency (LE OCSP sunset).
 - Port 80: HTTPS redirect only (DNS-01 does not need HTTP-01).

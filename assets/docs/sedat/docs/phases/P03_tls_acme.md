@@ -8,7 +8,9 @@
 
 ## 2. Defaults
 
-- TLS 1.2 + 1.3, ALPN `h2`, `http/1.1`
+- Historical implementation supported TLS 1.2 + 1.3. Current policy targets
+  TLS 1.3 only with X25519 and a measured removal of the TLS 1.2 compatibility
+  exception; see `SECURITY.md`.
 - ACME directory `staging` in examples
 - DNS provider `file` (+ Cloudflare stub)
 - Failed renew keeps previous cert

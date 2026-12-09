@@ -47,11 +47,11 @@ Diese Variablen werden von Git, curl, rustup und Cargo verwendet. Für den
 lokalen Seda-Port 9080 ist beim Herunterladen oder Bauen keine
 Firewall-Freigabe erforderlich.
 
-Rust **1.75 oder neuer** wird am zuverlässigsten über
+Rust **1.85 oder neuer** wird am zuverlässigsten über
 [rustup](https://rustup.rs/) für den angemeldeten Build-Benutzer installiert:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+curl --proto '=https' --tlsv1.3 -sSf https://sh.rustup.rs | sh
 . "$HOME/.cargo/env"
 rustup toolchain install stable
 rustup default stable
@@ -59,7 +59,7 @@ rustc --version
 cargo --version
 ```
 
-Die von `rustc --version` gemeldete Version muss mindestens 1.75 sein.
+Die von `rustc --version` gemeldete Version muss mindestens 1.85 sein.
 Distributionspakete für Rust sind ebenfalls möglich, sofern sie diese
 Mindestversion erfüllen.
 
@@ -374,12 +374,14 @@ dann über SeDat testen oder einen korrekten PROXY-v2-Testclient verwenden.
 
 ## 8. Upgrade und Rollback
 
-Version 0.2.6 verwendet Konfigurationsschema 2, Multi-Port-Betrieb und einen
+Version 0.2.7 verwendet weiterhin Konfigurationsschema 2, Multi-Port-Betrieb
+und einen
 optional aktivierbaren lokalen Prometheus-Listener.
 Schema-1-Dateien bleiben kompatibel und werden nur in-memory als `site1`
 migriert; die Benutzerdatei wird nicht umgeschrieben.
 
-Beim Upgrade auf 0.2.6 die aktualisierte systemd-Unit nach dem `git pull`
+Beim Upgrade von einer Version vor 0.2.6 die aktualisierte systemd-Unit nach
+dem `git pull`
 installieren und `sudo systemctl daemon-reload` ausführen. Sie erwartet für
 `/etc/seda` den Modus `0750` und führt `ExecReload` mit den zum Signalisieren
 des privilegiert gestarteten Prozesses nötigen Rechten aus.
