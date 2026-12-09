@@ -8,41 +8,16 @@ certificates, or manage private keys. Public TLS belongs at the companion
 an explicitly trusted private network.
 
 Do not introduce TLS or cryptographic implementations into Seda without a new
-threat model and architecture decision. New RSA, ECDSA, OpenSSL, `chrono`, or
-`rustls-pemfile` dependencies are denied by [`deny.toml`](deny.toml). If PEM
-support ever becomes necessary, use the `rustls-pki-types` PEM APIs. If time
-handling becomes necessary, evaluate `time` or `jiff` against the required
-MSRV and feature set.
+threat model and architecture decision. `deny.toml` blocks obsolete algorithms
+and TLS/PKI crates that do not belong in this HTTP-only process. If PEM support
+ever becomes necessary, use the `rustls-pki-types` PEM APIs. If time handling
+becomes necessary, evaluate `time` or `jiff` against the required MSRV and
+feature set.
 
-## Cryptographic direction for the Seda/SeDat stack
-
-Seda currently contains no RSA or ECDSA implementation. Existing RSA/ECDSA
-certificates, if any, are an **edge concern in SeDat** and must be migrated
-without pretending that Ed25519 and X25519 are interchangeable:
-
-- Ed25519 is a signature algorithm for certificates/signatures.
-- X25519 is an ephemeral key-agreement group.
-- TLS 1.3 defines the transport protocol; it does not by itself choose the
-  certificate signature algorithm.
-
-Migration path:
-
-1. **Inventory and observe:** SeDat must report negotiated TLS versions,
-   key-agreement groups, certificate signature algorithms, ACME issuer support,
-   and incompatible clients. Seda stays HTTP-only.
-2. **TLS 1.3 / X25519:** make TLS 1.3 mandatory at the edge and prefer X25519.
-   Remove TLS 1.2 only after an explicit compatibility window and test evidence.
-3. **Ed25519 certificates:** issue and canary Ed25519 certificates where the
-   ACME CA and complete client population support them. Remove RSA/ECDSA
-   certificates after compatibility evidence; do not silently fall back.
-4. **Post-quantum roadmap:** adopt a standardized hybrid TLS 1.3 group combining
-   X25519 with ML-KEM (for example the ecosystem-standardized
-   X25519+ML-KEM-768 group) only after production support lands in rustls,
-   ACME/WebPKI, browsers, and operational tooling. Never add bespoke crypto.
-
-Until that migration is completed, the embedded SeDat documents are a
-point-in-time reference, not proof of the deployed edge policy. The SeDat
-repository must carry the implementation, compatibility tests, and rollout.
+The embedded SeDat documents correctly reject TLS 1.0/1.1, SSLv2/3, and an
+OpenSSL hard dependency. Their TLS 1.2/1.3 guidance is not replaced by this
+Seda audit; any edge-policy migration belongs in the SeDat repository and
+requires separate compatibility testing.
 
 ## Reproducible security report
 

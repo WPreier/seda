@@ -37,19 +37,10 @@ verbindlich: TLS und Schlüsselmaterial gehören zu SeDat am Edge. Neue
 RSA-/ECDSA-, OpenSSL-, `chrono`- und `rustls-pemfile`-Abhängigkeiten sind in
 `deny.toml` gesperrt.
 
-Für den gemeinsamen Stack gilt als Ziel:
-
-1. SeDat inventarisiert ausgehandelte TLS-Versionen, Gruppen und
-   Zertifikat-Signaturalgorithmen.
-2. TLS 1.3 wird verpflichtend und X25519 zur bevorzugten Schlüsselvereinbarung.
-3. Ed25519-Zertifikate ersetzen RSA/ECDSA nach ACME-, WebPKI- und
-   Client-Kompatibilitätstests.
-4. Ein standardisierter hybrider X25519+ML-KEM-TLS-1.3-Modus folgt erst nach
-   produktiver Unterstützung in rustls und im gesamten Client-/CA-Ökosystem.
-
-Ed25519 (Signatur) und X25519 (Schlüsselvereinbarung) erfüllen unterschiedliche
-Aufgaben. Es wird keine eigene Kryptografie implementiert und kein
-inkompatibler Zertifikatswechsel ohne Canary-/Rollback-Nachweis durchgeführt.
+Die eingebettete SeDat-Dokumentation lehnt TLS 1.0/1.1, SSLv2/3 und eine feste
+OpenSSL-Abhängigkeit bereits ab. Ihre Empfehlung für TLS 1.2/1.3 ist nicht
+veraltet. Änderungen an dieser Edge-Policy gehören in das SeDat-Repository und
+benötigen eigene Kompatibilitäts- und Rollback-Tests.
 
 ## Wiederholbarer Sicherheitsbericht
 

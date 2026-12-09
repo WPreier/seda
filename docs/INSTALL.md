@@ -51,7 +51,7 @@ Rust **1.85 oder neuer** wird am zuverlässigsten über
 [rustup](https://rustup.rs/) für den angemeldeten Build-Benutzer installiert:
 
 ```bash
-curl --proto '=https' --tlsv1.3 -sSf https://sh.rustup.rs | sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 . "$HOME/.cargo/env"
 rustup toolchain install stable
 rustup default stable
@@ -374,9 +374,11 @@ dann über SeDat testen oder einen korrekten PROXY-v2-Testclient verwenden.
 
 ## 8. Upgrade und Rollback
 
-Version 0.2.7 verwendet weiterhin Konfigurationsschema 2, Multi-Port-Betrieb
-und einen
-optional aktivierbaren lokalen Prometheus-Listener.
+Version 0.2.8 verwendet weiterhin Konfigurationsschema 2, Multi-Port-Betrieb
+und einen optional aktivierbaren lokalen Prometheus-Listener. Der Patch
+dokumentiert die Sicherheitswerkzeuge (`SECURITY.md`,
+`scripts/security-report.sh`, `scripts/security-report.ps1`) und das Deployment
+über `scripts/update-seda.sh`.
 Schema-1-Dateien bleiben kompatibel und werden nur in-memory als `site1`
 migriert; die Benutzerdatei wird nicht umgeschrieben.
 

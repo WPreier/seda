@@ -10,7 +10,7 @@ cargo fmt --check
 
 ## Native Linux
 
-1. Install Rust (rustup): `curl --proto '=https' --tlsv1.3 -sSf https://sh.rustup.rs | sh`
+1. Install Rust (rustup): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
 2. `git clone … && cd sedat`
 3. `cargo test`
 4. Optional: `docker compose -f docker-compose.dev.yml up` for Mock-Seda / Pebble

@@ -45,9 +45,7 @@ Seda / upstream (localhost or private network only)
 
 - **Runtime:** tokio
 - **HTTP:** hyper 1.x + h2
-- **TLS:** rustls; target TLS 1.3 only, X25519 key agreement, Ed25519
-  certificates after compatibility validation, and a later standardized
-  X25519+ML-KEM hybrid group
+- **TLS:** rustls (TLS 1.2 + 1.3 only)
 - **ACME:** instant-acme (DNS-01)
 - **HTTP/3:** quinn + h3 behind `experimental.h3` / feature `http3`
 

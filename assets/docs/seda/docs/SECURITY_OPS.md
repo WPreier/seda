@@ -16,12 +16,10 @@ Seda bleibt ein HTTP-Backend ohne TLS, Zertifikate, RSA oder ECDSA. TLS und
 Schlüsselmaterial gehören ausschließlich zu SeDat am Edge. Neue RSA-/ECDSA-,
 OpenSSL-, `chrono`- und `rustls-pemfile`-Abhängigkeiten sind gesperrt.
 
-Der SeDat-Migrationspfad inventarisiert zuerst reale Clients und Zertifikate,
-erzwingt danach TLS 1.3 mit bevorzugtem X25519 und ersetzt RSA/ECDSA durch
-Ed25519, sobald ACME, WebPKI und alle unterstützten Clients kompatibel sind.
-Ein standardisierter hybrider X25519+ML-KEM-Modus folgt erst nach stabiler
-Unterstützung in rustls und dem gesamten CA-/Client-Ökosystem. Eigene
-Kryptografie ist verboten.
+Die eingebettete SeDat-Dokumentation lehnt TLS 1.0/1.1, SSLv2/3 und eine feste
+OpenSSL-Abhängigkeit bereits ab. Ihre Empfehlung für TLS 1.2/1.3 ist nicht
+veraltet. Änderungen an dieser Edge-Policy gehören in das SeDat-Repository und
+benötigen eigene Kompatibilitäts- und Rollback-Tests.
 
 ## Sicherheitsbericht
 
