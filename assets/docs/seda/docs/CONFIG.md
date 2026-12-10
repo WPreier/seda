@@ -1,31 +1,37 @@
 # Seda – Config & Lifecycle
 
-Seda und diese Dokumentation sind unter der [Apache License 2.0](https://github.com/WPreier/seda/blob/main/LICENSE) lizenziert.
+Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) lizenziert.
 
-`seda -f PATH` wählt die User-Config. `--resetconfig` schreibt den Default,
-`--validate` aktiviert eine gültige Config ohne Serverstart. Die aktive Kopie
-liegt als `state_dir/.seda.active.toml`.
+Die CLI lädt standardmäßig `seda.toml`; `-f/--config PATH` wählt eine andere
+Datei. `--resetconfig` schreibt den eingebetteten Default, `--validate`
+validiert und aktiviert ihn ohne Serverstart. Die validierte Quelle wird als
+`state_dir/.seda.active.toml` gespeichert.
+
+`server.admin_socket` zeigt auf einen Pfad, dessen Elternverzeichnis dem
+bindenden Benutzer gehört. In der systemd-Unit ist das root und
+`/run/seda` (`0700`). `state_dir` bleibt das Verzeichnis der aktiven
+Konfiguration und sollte nicht gleichzeitig der Socket-Elternordner sein.
 
 ```toml
 schema_version = 2
 
 [server]
 state_dir = "/var/lib/seda"
-admin_socket = "/run/seda/admin.sock" # Elternverzeichnis 0700, Besitzer: bindender User
+admin_socket = "/run/seda/admin.sock"
 user = "seda"
 group = "seda"
 
 [trust]
 allowed_peers = ["127.0.0.1/32", "::1/128", "192.168.36.0/24"]
 
+[proxy]
+protocol = "auto"       # auto | v1 | v2 | off
+require_proxy = false
+
 [embedded_docs]
 enabled = true
 sedat_path = "/sedat"
 seda_path = "/seda"
-
-[proxy]
-protocol = "auto" # auto | v1 | v2 | off
-require_proxy = false
 
 [metrics]
 enabled = false
@@ -61,16 +67,40 @@ Eine benannte Site ist eine normale Tabelle: `[sites.site1]`, **nicht**
 `[[sites.site2.roots]]` stehen und dürfen nicht versehentlich erneut `site1`
 zugeordnet werden. Das Trust-Feld heißt `allowed_peers`.
 
-Jede Site besitzt einen Listener und eigene Roots. Globale Trust-, Proxy- und
-Embedded-Docs-Werte gelten standardmäßig für alle Sites und können pro Site
-überschrieben werden. Öffentliche/Wildcard-Binds, doppelte Listener, leere
-Peer-Allowlist, unbekannte Felder und ungültige Site-Pfade werden abgelehnt.
-Aktivierte Prometheus-Metriken werden ausschließlich unter `/metrics` auf
-ihrem eigenen Loopback-Listener ausgegeben. Sie verwenden grobe `site`-Labels,
-keine URL-Labels.
+Jede benannte Site besitzt einen Listener und eigene `roots`, die vollständig
+in den RAM geladen werden. Globale Werte für `trust`, `proxy` und
+`embedded_docs` gelten als Defaults; gleichnamige Tabellen unter
+`sites.<name>` überschreiben sie vollständig für diese Site. Aktivierte
+eingebettete Dokumentation ist damit standardmäßig auf jedem Listener
+verfügbar. `max_content_bytes` gilt pro Site. Alle Limits müssen größer als
+null sein. Leere Site-Maps, doppelte Listen-Adressen, unbekannte Felder,
+ungültige Pfade, leere Peer-Allowlist, öffentliche/Wildcard-Binds und
+`require_proxy = true` zusammen mit `protocol = "off"` werden abgelehnt.
 
-Schema 1 bleibt kompatibel: `server.listen` und alte `[[sites]]` werden
-in-memory zu Listener und Roots von `site1`; die Datei bleibt unverändert.
-Admin-`reload` und SIGHUP behalten bei jedem Fehler Config, aktive Kopie und
-Content. Listener- und Metrics-Änderungen benötigen einen Neustart; Metrics
-werden nicht dynamisch geladen oder entladen.
+Prometheus-Metriken werden standardmäßig nicht gestartet. Bei
+`metrics.enabled = true` ist ein eigener Loopback-Listener erforderlich:
+
+```toml
+[metrics]
+enabled = true
+listen = "127.0.0.1:9090"
+```
+
+Nur dieser Listener stellt `/metrics` bereit; Site-Listener und damit
+öffentliche Nginx-Pfade liefern keine Metriken. Exportiert werden Requests und
+Antwort-Bytes sowie 404-, Gesamt- und aktive Verbindungen, jeweils nur mit dem
+groben Label `site` (und bei Requests `status`), niemals pro URL.
+
+Schema 1 bleibt lesbar: `server.listen` wird in-memory zu
+`sites.site1.listen`, alte `[[sites]]` werden zu `sites.site1.roots`.
+Globale Trust-, Proxy-, Embedded-Docs- und Limit-Werte bleiben erhalten. Die
+Benutzerdatei wird dabei nicht umgeschrieben; die normalisierte Runtime-Config
+hat Schema 2.
+
+Reload erfolgt über `reload` am Unix-Admin-Socket oder SIGHUP. Kandidaten werden
+vor dem Commit vollständig geprüft; bei Fehler bleiben Runtime-Config,
+In-Memory-Content und aktive Kopie unverändert. Content und Policies können
+reloadet werden. Eine Änderung von Site-Namen oder Listen-Adressen erfordert
+einen Neustart, damit weiterhin alle Listener gemeinsam oder gar nicht binden.
+Auch Änderungen an `[metrics]` erfordern einen Neustart; Seda lädt oder
+entlädt den Metrics-Listener nicht dynamisch.

@@ -12,12 +12,16 @@ example:
 
 The shipped config listens on `127.0.0.1:9080`, trusts only loopback peers and
 accepts plain HTTP or PROXY v1/v2. For an E2E run that must verify SeDat's PROXY
-v2 emission, use:
+v2 emission, use Schema 2:
 
 ```toml
-schema_version = 1
+schema_version = 2
 
 [server]
+state_dir = "./state"
+admin_socket = "./state/admin.sock"
+
+[sites.site1]
 listen = "127.0.0.1:9080"
 
 [trust]
@@ -32,3 +36,6 @@ Point the SeDat backend/upstream at `127.0.0.1:9080` with PROXY protocol v2
 enabled, then request `/sedat`, `/seda`, and a missing path through SeDat.
 Expected statuses are 200, 200, and 404. No change to the SeDat repository is
 required.
+
+Schema-1-Dateien mit `server.listen` bleiben lesbar und werden nur in-memory
+zu `sites.site1` migriert; neue Deployments nutzen Schema 2.

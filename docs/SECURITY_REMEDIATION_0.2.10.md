@@ -47,3 +47,5 @@ Symlink im Site-Root das Laden ab. Die kmbhelp-Inhalte unter
 Dieselben Punkte wie in 0.2.9: Reload ohne eigene Zeitgrenze, keine
 Peer-Credentials, keine race-freie Traversierung, kein zusätzliches Budget für
 die gleichzeitige alte und neue Site-Kopie, keine ausgeführten ARM64-Builds.
+Die vollständige Liste inklusive HTTP-Serving-Lücken steht in
+[STATUS.md](STATUS.md).

@@ -34,6 +34,10 @@ Windows unterstützt derzeit keinen Admin-Socket, SIGHUP oder Privilege-Drop.
 Die eingebetteten Demo-Pfade `/sedat` und `/seda` sind standardmäßig aktiv und
 können über `[embedded_docs] enabled = false` deaktiviert werden.
 
+Offene Härtungs- und Serving-Punkte (Reload-Zeitgrenze, Peer-Credentials,
+race-freier Content-Walk, URL-Dekodierung, Graceful-Stop u. a.) stehen in
+[STATUS.md](STATUS.md).
+
 ## Kryptografie-Grenze
 
 Seda spricht ausschließlich HTTP im vertrauenswürdigen Backend-Netz und besitzt

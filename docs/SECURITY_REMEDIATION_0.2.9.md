@@ -62,3 +62,6 @@ Advisory-Läufe für ARM64 stehen noch aus.
   Speicher liegen.
 - Ein Same-User-Angreifer im privaten Socket-Verzeichnis bleibt im
   Vertrauensbereich, solange Peer-Credentials fehlen.
+
+Aktueller Katalog inklusive HTTP-Serving-Lücken:
+[STATUS.md](STATUS.md).

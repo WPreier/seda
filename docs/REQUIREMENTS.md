@@ -20,3 +20,5 @@ Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) 
   Kopie und Content vollständig bei.
 - Begrenzte Verbindungen, Header, Timeouts und Content-Größe; Privilege-Drop,
   systemd notify/watchdog und Admin-Socket auf Unix.
+- Offene Punkte und bewusst ausgelassene Edge-Themen (TLS/HTTP2/3) sind in
+  [STATUS.md](STATUS.md) festgehalten.

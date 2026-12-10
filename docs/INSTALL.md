@@ -390,9 +390,11 @@ begrenzt 0.2.9 die Request-I/O mit einer absoluten Frist, hält den
 Admin-Socket in einem privaten Elternverzeichnis und lehnt Symlinks in
 Site-Roots ab. 0.2.10 macht den Neustart wieder möglich: Ein Socket-Inode in
 diesem privaten Verzeichnis wird ersetzt, andere Dateitypen nicht, und die
-Unit legt `/run/seda` mit `0700` an. Details stehen in
-[SECURITY_REMEDIATION_0.2.9.md](SECURITY_REMEDIATION_0.2.9.md) und
-[SECURITY_REMEDIATION_0.2.10.md](SECURITY_REMEDIATION_0.2.10.md).
+Unit legt `/run/seda` mit `0700` an. 0.2.11 dokumentiert den offenen Katalog in
+[STATUS.md](STATUS.md). Details stehen in
+[SECURITY_REMEDIATION_0.2.9.md](SECURITY_REMEDIATION_0.2.9.md),
+[SECURITY_REMEDIATION_0.2.10.md](SECURITY_REMEDIATION_0.2.10.md) und
+[SECURITY_REMEDIATION_0.2.11.md](SECURITY_REMEDIATION_0.2.11.md).
 Schema-1-Dateien bleiben kompatibel und werden nur in-memory als `site1`
 migriert; die Benutzerdatei wird nicht umgeschrieben.
 

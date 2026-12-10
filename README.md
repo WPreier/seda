@@ -4,11 +4,12 @@
 
 Companion-Projekt: **[SeDat](https://github.com/WPreier/sedat)** (der Reverse-Proxy).
 
-Die aktuelle Version ist **0.2.10** mit Konfigurationsschema **2**. Sie steht in
+Die aktuelle Version ist **0.2.11** mit Konfigurationsschema **2**. Sie steht in
 `Cargo.toml` und folgt [Semantic Versioning](https://semver.org/)
 (`MAJOR.MINOR.PATCH`): Neue Funktionen oder Schema-Erweiterungen erhöhen
 `MINOR`; reine Dokumentationskorrekturen in einem späteren Release erhöhen
-`PATCH`. `seda --version` verwendet dieselbe Paketversion.
+`PATCH`. `seda --version` verwendet dieselbe Paketversion. Offene Punkte und
+der aktuelle Funktionsstand stehen in [docs/STATUS.md](docs/STATUS.md).
 
 ## Verbindung zu SeDat
 
@@ -68,6 +69,7 @@ MSVC/Windows-SDK-Bibliotheken nicht findet:
 ## Dokumentation
 
 - [Linux-Installation (Ubuntu, Debian, AlmaLinux)](docs/INSTALL.md)
+- [Status und offene Punkte](docs/STATUS.md)
 - [Requirements](docs/REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Config](docs/CONFIG.md)
