@@ -12,7 +12,8 @@ StateDirectory=seda
 ConfigurationDirectory=seda
 ConfigurationDirectoryMode=0750
 RuntimeDirectory=seda
-RuntimeDirectoryMode=0750
+# Private parent for the admin socket. Seda binds as root before the privilege drop.
+RuntimeDirectoryMode=0700
 User=root
 # Seda drops privileges via server.user/server.group after binding its sockets.
 WatchdogSec=30

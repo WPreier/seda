@@ -7,6 +7,11 @@ Datei. `--resetconfig` schreibt den eingebetteten Default, `--validate`
 validiert und aktiviert ihn ohne Serverstart. Die validierte Quelle wird als
 `state_dir/.seda.active.toml` gespeichert.
 
+`server.admin_socket` zeigt auf einen Pfad, dessen Elternverzeichnis dem
+bindenden Benutzer gehört. In der systemd-Unit ist das root und
+`/run/seda` (`0700`). `state_dir` bleibt das Verzeichnis der aktiven
+Konfiguration und sollte nicht gleichzeitig der Socket-Elternordner sein.
+
 ```toml
 schema_version = 2
 

@@ -147,8 +147,10 @@ impl AdminServer {
         {
             use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 
-            // Refuse to unlink anything, including a stale socket. The operator
-            // must verify and remove stale sockets in a protected directory.
+            // Bind as the current uid (root in the unit, before the privilege
+            // drop). The parent must be a real directory that uid owns. A
+            // looser mode is tightened to 0700 only when we own it. Symlinks
+            // are never followed and never chmod'd.
             let parent = path
                 .parent()
                 .filter(|p| !p.as_os_str().is_empty())
@@ -158,21 +160,36 @@ impl AdminServer {
             if !parent.exists() {
                 std::fs::DirBuilder::new().mode(0o700).create(parent)?;
             }
-            let meta = std::fs::symlink_metadata(parent)?;
-            if !meta.is_dir()
-                || meta.uid() != nix::unistd::geteuid().as_raw()
-                || meta.mode() & 0o077 != 0
-            {
+            let euid = nix::unistd::geteuid().as_raw();
+            let mut meta = std::fs::symlink_metadata(parent)?;
+            if !meta.is_dir() || meta.uid() != euid {
                 return Err(io::Error::other(
-                    "admin socket parent must be owned by the service user and private (0700)",
+                    "admin socket parent must be a directory owned by the binding user",
                 ));
             }
+            if meta.mode() & 0o077 != 0 {
+                std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700))?;
+                meta = std::fs::symlink_metadata(parent)?;
+                if !meta.is_dir() || meta.uid() != euid || meta.mode() & 0o077 != 0 {
+                    return Err(io::Error::other(
+                        "admin socket parent must be owned by the binding user and private (0700)",
+                    ));
+                }
+                info!(path = %parent.display(), "tightened admin socket parent to 0700");
+            }
             match std::fs::symlink_metadata(path) {
-                Ok(_) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::AlreadyExists,
-                        "admin socket path exists; inspect before removal",
-                    ))
+                Ok(existing) => {
+                    use std::os::unix::fs::FileTypeExt;
+                    // unlink(2) removes this directory entry and does not follow
+                    // a final symlink. Only a socket inode may be replaced.
+                    // Regular files, directories and symlinks are left in place.
+                    if existing.file_type().is_symlink() || !existing.file_type().is_socket() {
+                        return Err(io::Error::new(
+                            io::ErrorKind::AlreadyExists,
+                            "admin socket path exists and is not a socket; inspect before removal",
+                        ));
+                    }
+                    std::fs::remove_file(path)?;
                 }
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {}
                 Err(e) => return Err(e),
@@ -293,8 +310,8 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn admin_never_unlinks_existing_file_or_socket() {
-        use std::os::unix::fs::PermissionsExt;
+    fn admin_keeps_regular_files_and_replaces_stale_sockets() {
+        use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 
         let dir = tempfile::tempdir().unwrap();
         std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -303,9 +320,32 @@ mod tests {
         assert!(AdminServer::bind(&path).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"sentinel");
         std::fs::remove_file(&path).unwrap();
+
+        {
+            let _server = AdminServer::bind(&path).unwrap();
+        }
+        assert!(std::fs::symlink_metadata(&path)
+            .unwrap()
+            .file_type()
+            .is_socket());
         let _server = AdminServer::bind(&path).unwrap();
-        assert!(AdminServer::bind(&path).is_err());
-        assert!(path.exists());
+        assert!(std::fs::symlink_metadata(&path)
+            .unwrap()
+            .file_type()
+            .is_socket());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn admin_tightens_parent_owned_by_the_binding_user() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = dir.path().join("admin.sock");
+        let _server = AdminServer::bind(&path).unwrap();
+        let mode = std::fs::symlink_metadata(dir.path()).unwrap().mode();
+        assert_eq!(mode & 0o777, 0o700);
     }
 
     #[test]

@@ -12,6 +12,9 @@ jobs:
   source-snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -24,7 +27,7 @@ jobs:
           mkdir -p snapshot
           git archive --format=zip --prefix=seda/ -o snapshot/seda-source.zip "$GITHUB_SHA"
           git rev-parse HEAD > snapshot/commit.txt
-          git rev-parse HEAD^{tree} > snapshot/tree.txt
+          git rev-parse 'HEAD^{tree}' > snapshot/tree.txt
           git ls-tree -r HEAD > snapshot/tree-manifest.txt
           (cd snapshot && sha256sum seda-source.zip commit.txt tree.txt tree-manifest.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

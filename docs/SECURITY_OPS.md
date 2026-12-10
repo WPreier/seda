@@ -14,15 +14,20 @@ Dieses Dokument und das Projekt sind unter der [Apache License 2.0](../LICENSE) 
 ## Härtung und Grenzen
 
 Verbindungen, Headeranzahl/-größe, Request-/Idle-Zeit und geladener Site-Content
-sind begrenzt. Site-Roots verbieten `..`; kanonische Pfade und Symlinks dürfen
-den Root nicht verlassen. Nach dem Laden bedient der Request-Pfad keine
+sind begrenzt. Die Request-Frist ist absolut und gilt für PROXY-Preamble,
+Header und Antwort, auch für die kurze 503-Antwort bei Überlast. Site-Roots
+verbieten `..`. Jeder Symlink im Baum bricht das Laden ab; der Root muss ein
+echtes Verzeichnis sein. Nach dem Laden bedient der Request-Pfad keine
 Dateisystemzugriffe. Auf Unix bindet Seda Listener und Admin-Socket vor dem
-optionalen Group-/User-Drop.
+optionalen Group-/User-Drop. Der Socket-Elternordner gehört dem bindenden
+Benutzer und hat Modus `0700`.
 
 ## Betrieb
 
 Der Unix-Admin-Socket hat Modus `0600` und unterstützt `status`, `reload`,
-`help`, `quit`. SIGHUP nutzt denselben serialisierten, fail-closed Reload.
+`help`, `quit`. Eine Sitzung dauert höchstens 10 Sekunden, akzeptiert 16
+Befehle und Zeilen bis 256 Byte. SIGHUP nutzt denselben serialisierten,
+fail-closed Reload. Die Reload-Arbeit selbst ist nicht Teil der 10-Sekunden-Frist.
 `deploy/seda.service` aktiviert systemd notify/watchdog und Härtungsoptionen.
 Windows unterstützt derzeit keinen Admin-Socket, SIGHUP oder Privilege-Drop.
 

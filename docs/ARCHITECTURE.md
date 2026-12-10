@@ -17,9 +17,10 @@ Seda ist ein synchrones, begrenztes HTTP/1.1-Backend für SeDat:
 `build.rs` konvertiert die Markdown-Bäume von Seda und SeDat zu HTML und bettet
 sie zusammen mit der 404-Seite in das Binary ein. Optionale
 `[[sites.<name>.roots]]` werden pro Listener
-beim Start vollständig gelesen, auf Root-/Symlink-Escapes und Gesamtgröße
-geprüft und anschließend ohne Dateisystemzugriff ausgeliefert. Der längste
-Mount-Präfix gewinnt; ein Site-Mount kann `/` sein.
+beim Start vollständig gelesen. `..` und jeder Symlink werden abgelehnt, die
+gelesene Größe ist durch `max_content_bytes` begrenzt. Anschließend liefert
+Seda ohne Dateisystemzugriff aus. Der längste Mount-Präfix gewinnt; ein
+Site-Mount kann `/` sein.
 
 ## Atomarer Reload
 

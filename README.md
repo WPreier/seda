@@ -4,7 +4,7 @@
 
 Companion-Projekt: **[SeDat](https://github.com/WPreier/sedat)** (der Reverse-Proxy).
 
-Die aktuelle Version ist **0.2.8** mit Konfigurationsschema **2**. Sie steht in
+Die aktuelle Version ist **0.2.10** mit Konfigurationsschema **2**. Sie steht in
 `Cargo.toml` und folgt [Semantic Versioning](https://semver.org/)
 (`MAJOR.MINOR.PATCH`): Neue Funktionen oder Schema-Erweiterungen erhöhen
 `MINOR`; reine Dokumentationskorrekturen in einem späteren Release erhöhen
@@ -42,8 +42,15 @@ werden abgelehnt; erlaubt sind Loopback-, private und Link-Local-Adressen.
 
 Alle Listener teilen sich einen Prozess, einen Reload und eine systemd-Unit.
 Unter Unix lauscht Seda am konfigurierten `server.admin_socket` (Modus `0600`).
-Die Befehle sind `status`, `reload`, `help` und `quit`; alternativ löst `SIGHUP`
-denselben fail-closed Reload aus. Eine gehärtete Notify/Watchdog-Unit liegt unter
+Das Elternverzeichnis muss dem bindenden Benutzer gehören und privat sein
+(`0700`); ein eigenes, zu weites Verzeichnis zieht Seda auf `0700` zusammen.
+Ein liegen gebliebener Socket wird ersetzt, eine normale Datei oder ein
+Symlink an diesem Pfad nicht. Es gibt eine Admin-Sitzung mit 10 Sekunden
+Frist, höchstens 16 Befehlen und 256 Byte je Zeile. Die Befehle sind
+`status`, `reload`, `help` und `quit`; alternativ löst `SIGHUP` denselben
+fail-closed Reload aus. Jede HTTP-Verbindung hat eine absolute Frist über
+Preamble, Header und Antwort. Site-Roots dürfen keine Symlinks enthalten.
+Eine gehärtete Notify/Watchdog-Unit liegt unter
 [`deploy/seda.service`](deploy/seda.service).
 
 Unter Windows werden HTTP und Config unterstützt; Unix-Admin-Socket, SIGHUP,

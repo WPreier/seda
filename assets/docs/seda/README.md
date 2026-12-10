@@ -24,7 +24,8 @@ Details: [docs/CONNECTION.md](docs/CONNECTION.md)
 Die Dokumentationen unter `/sedat` und `/seda` sind eingebettet. Optionale
 `[[sites.<name>.roots]]` werden pro Listener vollständig in den RAM geladen.
 `seda -f PATH` wählt die
-Config; Unix unterstützt fail-closed Reload über Admin-Socket und SIGHUP.
+Config; Unix unterstützt fail-closed Reload über Admin-Socket (`0600` in einem
+`0700`-Elternverzeichnis) und SIGHUP. Site-Roots dürfen keine Symlinks enthalten.
 Öffentliche und Wildcard-Binds werden abgelehnt.
 
 ## Dokumentation

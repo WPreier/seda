@@ -491,4 +491,34 @@ mod tests {
         assert!(store.reload_sites(&invalid, 1024).is_err());
         assert_eq!(store.lookup("/site").unwrap().bytes(), b"old");
     }
+
+    #[test]
+    fn site_file_over_the_byte_limit_is_rejected() {
+        let directory = tempdir().unwrap();
+        fs::write(directory.path().join("big.txt"), vec![b'a'; 32]).unwrap();
+        let sites = [ContentRootConfig {
+            path: "/".into(),
+            root: directory.path().to_string_lossy().into_owned(),
+        }];
+        let error = ContentStore::new(&EmbeddedDocsConfig::default(), &sites, 16).unwrap_err();
+        assert!(matches!(error, ContentError::ContentLimit { limit: 16 }));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlink_inside_site_root_is_rejected() {
+        use std::os::unix::fs::symlink;
+
+        let directory = tempdir().unwrap();
+        let root = directory.path().join("root");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("ok.txt"), "ok").unwrap();
+        symlink(root.join("ok.txt"), root.join("alias.txt")).unwrap();
+        let sites = [ContentRootConfig {
+            path: "/".into(),
+            root: root.to_string_lossy().into_owned(),
+        }];
+        let error = ContentStore::new(&EmbeddedDocsConfig::default(), &sites, 1024).unwrap_err();
+        assert!(matches!(error, ContentError::SymlinkEscape { .. }));
+    }
 }

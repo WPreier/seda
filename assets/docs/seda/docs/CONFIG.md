@@ -11,7 +11,7 @@ schema_version = 2
 
 [server]
 state_dir = "/var/lib/seda"
-admin_socket = "/run/seda/admin.sock"
+admin_socket = "/run/seda/admin.sock" # Elternverzeichnis 0700, Besitzer: bindender User
 user = "seda"
 group = "seda"
 

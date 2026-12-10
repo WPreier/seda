@@ -114,12 +114,20 @@ sudo useradd --system --gid seda --home-dir /var/lib/seda \
 
 sudo install -d -o root -g seda -m 0750 /etc/seda
 sudo install -d -o seda -g seda -m 0750 /var/lib/seda
-sudo install -d -o root -g root -m 0750 /run/seda
+sudo install -d -o root -g root -m 0700 /run/seda
 ```
 
 `/etc/seda` enthält die Konfiguration, `/var/lib/seda` den aktiven Zustand und
 `/run/seda` den flüchtigen Admin-Socket. systemd erzeugt `/run/seda` bei jedem
-Start neu. Der Socket selbst wird von Seda bewusst mit Modus `0600` angelegt.
+Start neu, mit Modus `0700` und Besitzer root. Seda bindet den Socket als root
+und wechselt erst danach zu `server.user`. Der Elternordner muss deshalb dem
+bindenden Benutzer gehören, nicht dem unprivilegierten Dienstkonto. Liegt der
+Socket im beschreibbaren `state_dir`, kann das gedroppte Konto den Pfad später
+ersetzen; Produktion nutzt darum `admin_socket = "/run/seda/admin.sock"`.
+Gehört das Verzeichnis bereits dem bindenden Benutzer, aber mit Gruppen- oder
+Other-Bits, setzt Seda es vor dem Binden auf `0700`. Ein vorhandener Socket
+wird ersetzt. Eine normale Datei oder ein Symlink am Socket-Pfad bleibt liegen
+und der Start bricht ab. Der Socket selbst hat Modus `0600`.
 
 Die Standardkonfiguration wird mit der echten CLI erzeugt:
 
@@ -236,8 +244,10 @@ beiden Config-Werte deshalb nicht entfernen. Bei abweichenden Installationspfade
 `ExecStart`, `WorkingDirectory`, `StateDirectory`, `ConfigurationDirectory` und
 `RuntimeDirectory` gemeinsam anpassen.
 
-Die Unit setzt `ConfigurationDirectoryMode=0750`; damit stimmt der erwartete
-Modus mit dem oben angelegten `/etc/seda` überein.
+Die Unit setzt `ConfigurationDirectoryMode=0750` für `/etc/seda` und
+`RuntimeDirectoryMode=0700` für `/run/seda`. Der Admin-Socket braucht dieses
+private Verzeichnis; `/etc/seda` bleibt `0750`, damit die Gruppe `seda` die
+Konfiguration lesen kann.
 
 Nach einem `git pull` muss eine geänderte Unit erneut installiert und systemd
 darüber informiert werden:
@@ -270,7 +280,8 @@ sudo systemctl cat seda
 sudo systemctl restart seda
 ```
 
-Die Ausgabe muss `ConfigurationDirectoryMode=0750` und
+Die Ausgabe muss `ConfigurationDirectoryMode=0750`,
+`RuntimeDirectoryMode=0700` und
 `ExecReload=+/bin/kill -s HUP $MAINPID` zeigen.
 
 ### Mehrere Ports
@@ -374,13 +385,21 @@ dann über SeDat testen oder einen korrekten PROXY-v2-Testclient verwenden.
 
 ## 8. Upgrade und Rollback
 
-Version 0.2.8 verwendet weiterhin Konfigurationsschema 2, Multi-Port-Betrieb
-und einen optional aktivierbaren lokalen Prometheus-Listener. Der Patch
-dokumentiert die Sicherheitswerkzeuge (`SECURITY.md`,
-`scripts/security-report.sh`, `scripts/security-report.ps1`) und das Deployment
-über `scripts/update-seda.sh`.
+Version 0.2.10 verwendet weiterhin Konfigurationsschema 2. Gegenüber 0.2.8
+begrenzt 0.2.9 die Request-I/O mit einer absoluten Frist, hält den
+Admin-Socket in einem privaten Elternverzeichnis und lehnt Symlinks in
+Site-Roots ab. 0.2.10 macht den Neustart wieder möglich: Ein Socket-Inode in
+diesem privaten Verzeichnis wird ersetzt, andere Dateitypen nicht, und die
+Unit legt `/run/seda` mit `0700` an. Details stehen in
+[SECURITY_REMEDIATION_0.2.9.md](SECURITY_REMEDIATION_0.2.9.md) und
+[SECURITY_REMEDIATION_0.2.10.md](SECURITY_REMEDIATION_0.2.10.md).
 Schema-1-Dateien bleiben kompatibel und werden nur in-memory als `site1`
 migriert; die Benutzerdatei wird nicht umgeschrieben.
+
+Wer `admin_socket` noch unter `state_dir` liegen hat, stellt vor dem Neustart
+auf `/run/seda/admin.sock` um und installiert die aktualisierte Unit. Der alte
+Socket-Inode bleibt nach dem Stoppen liegen und kann gelöscht werden, sobald
+`stat` ihn als Socket ausweist und der Dienst den neuen Pfad bedient.
 
 Beim Upgrade von einer Version vor 0.2.6 die aktualisierte systemd-Unit nach
 dem `git pull`
