@@ -8,7 +8,7 @@ use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tracing::{debug, info, warn};
 
@@ -128,8 +128,43 @@ impl Drop for ConnectionPermit {
     }
 }
 
+struct DeadlineStream {
+    inner: TcpStream,
+    deadline: Instant,
+}
+
+impl DeadlineStream {
+    fn remaining(&self) -> io::Result<Duration> {
+        let remaining = self.deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            Err(io::Error::new(io::ErrorKind::TimedOut, "request deadline exceeded"))
+        } else {
+            Ok(remaining)
+        }
+    }
+}
+
+impl Read for DeadlineStream {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.inner.set_read_timeout(Some(self.remaining()?))?;
+        self.inner.read(buf)
+    }
+}
+
+impl Write for DeadlineStream {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.inner.set_write_timeout(Some(self.remaining()?))?;
+        self.inner.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.set_write_timeout(Some(self.remaining()?))?;
+        self.inner.flush()
+    }
+}
+
 fn handle(
-    mut stream: TcpStream,
+    stream: TcpStream,
     config: &SedaConfig,
     site_name: &str,
     content_store: &ContentStore,
@@ -139,16 +174,14 @@ fn handle(
         io::Error::new(io::ErrorKind::NotFound, "listener site missing from config")
     })?;
     let peer = stream.peer_addr()?;
-    // Connections are deliberately closed after one request, so the smaller
-    // request/idle bound governs the entire socket lifetime.
+    // A monotonic deadline bounds all preamble, header and response I/O.
     let timeout = Duration::from_secs(
         config
             .limits
             .request_timeout_secs
             .min(config.limits.idle_timeout_secs),
     );
-    stream.set_read_timeout(Some(timeout))?;
-    stream.set_write_timeout(Some(timeout))?;
+    let mut stream = DeadlineStream { inner: stream, deadline: Instant::now() + timeout };
 
     let trust = site.effective_trust(&config.trust);
     if !ip_in_allowlist(peer.ip(), &trust.allowed_peers) {
@@ -310,7 +343,7 @@ fn handle(
 }
 
 fn send_tracked_content(
-    stream: &mut TcpStream,
+    stream: &mut DeadlineStream,
     metrics: Option<&Metrics>,
     site: &str,
     status: u16,
@@ -333,7 +366,7 @@ fn send_tracked_content(
 
 #[allow(clippy::too_many_arguments)]
 fn send_tracked_response(
-    stream: &mut TcpStream,
+    stream: &mut DeadlineStream,
     metrics: Option<&Metrics>,
     site: &str,
     status: u16,
@@ -360,7 +393,7 @@ enum HeaderReadError {
 }
 
 fn read_http_head(
-    stream: &mut TcpStream,
+    stream: &mut DeadlineStream,
     mut buffer: Vec<u8>,
     maximum: usize,
 ) -> Result<Vec<u8>, HeaderReadError> {
@@ -457,7 +490,7 @@ fn is_forwarded_header(name: &str) -> bool {
 }
 
 fn send_tracked_plain_response(
-    stream: &mut TcpStream,
+    stream: &mut DeadlineStream,
     metrics: Option<&Metrics>,
     site: &str,
     status: u16,
@@ -478,7 +511,7 @@ fn send_tracked_plain_response(
 }
 
 fn send_response(
-    stream: &mut TcpStream,
+    stream: &mut DeadlineStream,
     status: u16,
     reason: &str,
     mime: &str,
@@ -499,7 +532,7 @@ fn send_response(
         stream.write_all(body)?;
     }
     stream.flush()?;
-    let _ = stream.shutdown(Shutdown::Both);
+    let _ = stream.inner.shutdown(Shutdown::Both);
     Ok(())
 }
 

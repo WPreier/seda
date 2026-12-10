@@ -5,6 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
@@ -247,8 +248,14 @@ fn load_site(
     }
 
     let mut files = HashMap::new();
-    for item in WalkDir::new(&root).follow_links(true) {
+    for item in WalkDir::new(&root).follow_links(false) {
         let item = item?;
+        if item.path_is_symlink() {
+            return Err(ContentError::SymlinkEscape {
+                path: item.path().to_path_buf(),
+                root: canonical_root.clone(),
+            });
+        }
         let canonical = canonicalize(item.path())?;
         if !canonical.starts_with(&canonical_root) {
             return Err(ContentError::SymlinkEscape {
@@ -264,10 +271,27 @@ fn load_site(
             .strip_prefix(&root)
             .expect("walked item remains below root");
         let relative = url_relative_path(relative)?;
-        let bytes = fs::read(item.path()).map_err(|source| ContentError::Io {
-            path: item.path().to_path_buf(),
+        // A protected, immutable staging tree is required. Bound the opened
+        // file before allocation and cap the read even if the file grows.
+        let remaining = max_content_bytes.saturating_sub(*total_bytes);
+        let file = fs::File::open(&canonical).map_err(|source| ContentError::Io {
+            path: canonical.clone(),
             source,
         })?;
+        let meta = file.metadata().map_err(|source| ContentError::Io {
+            path: canonical.clone(),
+            source,
+        })?;
+        if !meta.is_file() || meta.len() > remaining {
+            return Err(ContentError::ContentLimit { limit: max_content_bytes });
+        }
+        let mut bytes = Vec::new();
+        file.take(remaining.saturating_add(1))
+            .read_to_end(&mut bytes)
+            .map_err(|source| ContentError::Io {
+                path: canonical.clone(),
+                source,
+            })?;
         *total_bytes =
             total_bytes
                 .checked_add(bytes.len() as u64)

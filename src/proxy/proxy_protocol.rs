@@ -5,7 +5,7 @@
 
 use std::fmt;
 use std::io::{self, Read};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 pub const PROXY_V2_SIGNATURE: &[u8; 12] = b"\r\n\r\n\0\r\nQUIT\n";
 const PROXY_V1_PREFIX: &[u8] = b"PROXY ";
@@ -76,7 +76,7 @@ enum Preamble {
 
 /// Probe and consume an optional PROXY header, preserving any HTTP bytes read.
 pub fn probe(
-    stream: &mut TcpStream,
+    stream: &mut impl Read,
     peer: SocketAddr,
     mode: ProxyMode,
     require_proxy: bool,
@@ -127,7 +127,7 @@ pub fn probe(
     }
 }
 
-fn classify(stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<Preamble, ProxyProtocolError> {
+fn classify(stream: &mut impl Read, buffer: &mut Vec<u8>) -> Result<Preamble, ProxyProtocolError> {
     loop {
         if buffer.starts_with(PROXY_V1_PREFIX) {
             return Ok(Preamble::V1);
@@ -152,7 +152,7 @@ fn classify(stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<Preamble, Pr
     }
 }
 
-fn read_until_crlf(stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<(), ProxyProtocolError> {
+fn read_until_crlf(stream: &mut impl Read, buffer: &mut Vec<u8>) -> Result<(), ProxyProtocolError> {
     while !buffer.windows(2).any(|window| window == b"\r\n") {
         if buffer.len() >= MAX_V1_HEADER {
             return Err(ProxyProtocolError::Malformed("v1 header is too long"));
@@ -167,7 +167,7 @@ fn read_until_crlf(stream: &mut TcpStream, buffer: &mut Vec<u8>) -> Result<(), P
 }
 
 fn read_to(
-    stream: &mut TcpStream,
+    stream: &mut impl Read,
     buffer: &mut Vec<u8>,
     length: usize,
 ) -> Result<(), ProxyProtocolError> {

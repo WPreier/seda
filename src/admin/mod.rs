@@ -145,13 +145,25 @@ impl AdminServer {
     pub fn bind(path: &Path) -> io::Result<Self> {
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
+            use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 
-            if path.exists() {
-                std::fs::remove_file(path)?;
+            // Refuse to unlink anything, including a stale socket. The operator
+            // must verify and remove stale sockets in a protected directory.
+            let parent = path.parent().filter(|p| !p.as_os_str().is_empty())
+                .ok_or_else(|| io::Error::other("admin socket requires a private parent directory"))?;
+            if !parent.exists() {
+                std::fs::DirBuilder::new().mode(0o700).create(parent)?;
             }
-            if let Some(parent) = path.parent() {
-                std::fs::create_dir_all(parent)?;
+            let meta = std::fs::symlink_metadata(parent)?;
+            if !meta.is_dir() || meta.uid() != nix::unistd::geteuid().as_raw()
+                || meta.mode() & 0o077 != 0
+            {
+                return Err(io::Error::other("admin socket parent must be owned by the service user and private (0700)"));
+            }
+            match std::fs::symlink_metadata(path) {
+                Ok(_) => return Err(io::Error::new(io::ErrorKind::AlreadyExists, "admin socket path exists; inspect before removal")),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
             }
             let listener = std::os::unix::net::UnixListener::bind(path)?;
             std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
@@ -176,13 +188,10 @@ impl AdminServer {
             for accepted in self.listener.incoming() {
                 match accepted {
                     Ok(stream) => {
-                        let runtime = runtime.clone();
-                        let reload = reload.clone();
-                        thread::spawn(move || {
-                            if let Err(error) = handle_client(stream, &runtime, &reload) {
-                                warn!(%error, "admin client error");
-                            }
-                        });
+                        // One bounded admin session at a time; no unbounded thread creation.
+                        if let Err(error) = handle_client(stream, &runtime, &reload) {
+                            warn!(%error, "admin client error");
+                        }
                     }
                     Err(error) => warn!(%error, "admin accept error"),
                 }
@@ -202,16 +211,36 @@ fn handle_client(
     runtime: &RuntimeState,
     reload: &ReloadController,
 ) -> io::Result<()> {
-    use std::io::{BufRead, BufReader, Write};
+    use std::io::{Read, Write};
+    use std::time::{Duration, Instant};
 
-    let mut writer = stream.try_clone()?;
-    let mut reader = BufReader::new(stream);
-    loop {
-        let mut line = String::new();
-        if reader.read_line(&mut line)? == 0 {
-            return Ok(());
+    let mut stream = stream;
+    let deadline = Instant::now() + Duration::from_secs(10);
+    for _ in 0..16 {
+        let mut line = Vec::new();
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() || line.len() >= 256 {
+                return Err(io::Error::other("admin command limit exceeded"));
+            }
+            stream.set_read_timeout(Some(remaining))?;
+            let mut byte = [0];
+            if stream.read(&mut byte)? == 0 {
+                return Ok(());
+            }
+            if byte[0] == b'\n' {
+                break;
+            }
+            line.push(byte[0]);
         }
-        let command = line.trim().to_ascii_lowercase();
+        let command = std::str::from_utf8(&line)
+            .map_err(|_| io::Error::other("invalid admin command encoding"))?
+            .trim().to_ascii_lowercase();
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::other("admin session deadline exceeded"));
+        }
+        stream.set_write_timeout(Some(remaining))?;
         let reply = match command.as_str() {
             "status" => {
                 let config = runtime.load_config();
@@ -234,14 +263,15 @@ fn handle_client(
             },
             "help" => "commands: status | reload | help | quit\n".to_owned(),
             "quit" => {
-                writer.write_all(b"OK bye\n")?;
+                stream.write_all(b"OK bye\n")?;
                 return Ok(());
             }
-            other => format!("ERR unknown command: {other}\n"),
+            _ => "ERR unknown command\n".to_owned(),
         };
-        writer.write_all(reply.as_bytes())?;
-        writer.flush()?;
+        stream.write_all(reply.as_bytes())?;
+        stream.flush()?;
     }
+    Ok(())
 }
 
 #[cfg(test)]
