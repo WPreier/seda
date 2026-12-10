@@ -149,19 +149,31 @@ impl AdminServer {
 
             // Refuse to unlink anything, including a stale socket. The operator
             // must verify and remove stale sockets in a protected directory.
-            let parent = path.parent().filter(|p| !p.as_os_str().is_empty())
-                .ok_or_else(|| io::Error::other("admin socket requires a private parent directory"))?;
+            let parent = path
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .ok_or_else(|| {
+                    io::Error::other("admin socket requires a private parent directory")
+                })?;
             if !parent.exists() {
                 std::fs::DirBuilder::new().mode(0o700).create(parent)?;
             }
             let meta = std::fs::symlink_metadata(parent)?;
-            if !meta.is_dir() || meta.uid() != nix::unistd::geteuid().as_raw()
+            if !meta.is_dir()
+                || meta.uid() != nix::unistd::geteuid().as_raw()
                 || meta.mode() & 0o077 != 0
             {
-                return Err(io::Error::other("admin socket parent must be owned by the service user and private (0700)"));
+                return Err(io::Error::other(
+                    "admin socket parent must be owned by the service user and private (0700)",
+                ));
             }
             match std::fs::symlink_metadata(path) {
-                Ok(_) => return Err(io::Error::new(io::ErrorKind::AlreadyExists, "admin socket path exists; inspect before removal")),
+                Ok(_) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::AlreadyExists,
+                        "admin socket path exists; inspect before removal",
+                    ))
+                }
                 Err(e) if e.kind() == io::ErrorKind::NotFound => {}
                 Err(e) => return Err(e),
             }
@@ -235,7 +247,8 @@ fn handle_client(
         }
         let command = std::str::from_utf8(&line)
             .map_err(|_| io::Error::other("invalid admin command encoding"))?
-            .trim().to_ascii_lowercase();
+            .trim()
+            .to_ascii_lowercase();
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
             return Err(io::Error::other("admin session deadline exceeded"));
@@ -277,6 +290,23 @@ fn handle_client(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn admin_never_unlinks_existing_file_or_socket() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let path = dir.path().join("admin.sock");
+        std::fs::write(&path, b"sentinel").unwrap();
+        assert!(AdminServer::bind(&path).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"sentinel");
+        std::fs::remove_file(&path).unwrap();
+        let _server = AdminServer::bind(&path).unwrap();
+        assert!(AdminServer::bind(&path).is_err());
+        assert!(path.exists());
+    }
 
     #[test]
     fn failed_site_reload_keeps_config_and_active_copy() {

@@ -1,0 +1,3 @@
+# Seda 0.2.9 – diagnostic follow-up
+
+2026-12-10. Run 48442291608 job 148796851916: rustfmt reported six formatting hunks; compiler failed E0308 in overload response because it still passed TcpStream to DeadlineStream helper. Corrected overload write with independent 100ms total bound; applied rustfmt output and added expired read/write and existing regular-file/socket preservation tests. New run is required. No runtime or release success claimed. Remaining: absolute deadline for admin reload work, peer and ancestor path protection, race-proof content traversal, aggregate memory and platform integration.

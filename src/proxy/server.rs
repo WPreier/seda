@@ -35,7 +35,7 @@ pub fn serve_with_metrics(
 
     for accepted in listener.incoming() {
         match accepted {
-            Ok(mut stream) => {
+            Ok(stream) => {
                 let Some((config, content)) = runtime.load_site(&site_name) else {
                     warn!(site = %site_name, "listener site missing from runtime configuration");
                     continue;
@@ -47,6 +47,11 @@ pub fn serve_with_metrics(
                     metrics.clone(),
                 ) else {
                     warn!("rejected connection because max_connections was reached");
+                    // Bound the overload response too; never stall the accept loop.
+                    let mut stream = DeadlineStream {
+                        inner: stream,
+                        deadline: Instant::now() + Duration::from_millis(100),
+                    };
                     let _ = send_tracked_response(
                         &mut stream,
                         metrics.as_ref(),
@@ -137,7 +142,10 @@ impl DeadlineStream {
     fn remaining(&self) -> io::Result<Duration> {
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            Err(io::Error::new(io::ErrorKind::TimedOut, "request deadline exceeded"))
+            Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "request deadline exceeded",
+            ))
         } else {
             Ok(remaining)
         }
@@ -181,7 +189,10 @@ fn handle(
             .request_timeout_secs
             .min(config.limits.idle_timeout_secs),
     );
-    let mut stream = DeadlineStream { inner: stream, deadline: Instant::now() + timeout };
+    let mut stream = DeadlineStream {
+        inner: stream,
+        deadline: Instant::now() + timeout,
+    };
 
     let trust = site.effective_trust(&config.trust);
     if !ip_in_allowlist(peer.ip(), &trust.allowed_peers) {
@@ -549,6 +560,25 @@ fn is_transient_accept_error(error: &io::Error) -> bool {
 mod tests {
     use super::*;
     use crate::config::EmbeddedDocsConfig;
+
+    #[test]
+    fn expired_deadline_blocks_read_and_write() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let _client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (inner, _) = listener.accept().unwrap();
+        let mut stream = DeadlineStream {
+            inner,
+            deadline: Instant::now(),
+        };
+        assert_eq!(
+            stream.read(&mut [0]).unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert_eq!(
+            stream.write(b"x").unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+    }
 
     #[test]
     fn parses_origin_form_http_11_request() {

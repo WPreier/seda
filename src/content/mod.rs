@@ -283,7 +283,9 @@ fn load_site(
             source,
         })?;
         if !meta.is_file() || meta.len() > remaining {
-            return Err(ContentError::ContentLimit { limit: max_content_bytes });
+            return Err(ContentError::ContentLimit {
+                limit: max_content_bytes,
+            });
         }
         let mut bytes = Vec::new();
         file.take(remaining.saturating_add(1))
